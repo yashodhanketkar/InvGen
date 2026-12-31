@@ -102,4 +102,4 @@ def test_get_data_json_with_prompt_fallback(tmp_path):
     assert data["clientAddress"] == "Test City"
     assert data["totalAmount"] == "8,000.00"
     assert data["amountWords"] == "Eight Thousand Rupees Only"
-    assert data["invNum"].startswith("INV-2026-")
+    assert data["invNum"].startswith("INV-2027-")

@@ -2,11 +2,12 @@ import csv
 import json
 import os
 import secrets
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from typing import Any
 
-from .helper import num_to_inr_words
-from .texformatter import escape_latex, format_inr
+from lib.helper import num_to_inr_words, prompt
+from lib.terms import resolve_terms_and_due
+from lib.texformatter import escape_latex, format_inr
 
 
 def load_items_from_csv(csv_path: str) -> tuple[str, float]:
@@ -34,15 +35,6 @@ def load_items_from_csv(csv_path: str) -> tuple[str, float]:
     return "\n    \\hline\n    ".join(rows_latex), total
 
 
-def prompt(label: str, default: str = "") -> str:
-    """Get invoice information from the user"""
-
-    suffix = f" [{default}]" if default else ""
-    val = input(f"{label}{suffix}: ").strip()
-
-    return val if val else default
-
-
 def get_or_prompt(
     preset: dict[str, Any], key: str, label: str, default: str = ""
 ) -> str:
@@ -54,75 +46,11 @@ def get_or_prompt(
     return prompt(label, default)
 
 
-def resolve_terms_and_due(
-    preset: dict[str, Any], inv_date_obj: date
-) -> tuple[str, str]:
-    """Resolves paymentTerms and dueDate from JSON if given, otherwise prompts interactively."""
-    preset_terms = str(preset.get("paymentTerms", "")).strip()
-    preset_due = str(preset.get("dueDate", "")).strip()
-
-    if preset_terms:
-        print(f"Payment Terms: {preset_terms} (from JSON)")
-        if preset_due:
-            print(f"Due Date: {preset_due} (from JSON)")
-            return preset_terms, preset_due
-
-        # Auto-compute dueDate from preset_terms (e.g., "Immediate", "Net 15", "Net 45")
-        lower = preset_terms.lower()
-        if lower == "immediate":
-            return "Immediate", inv_date_obj.strftime("%d %B %Y")
-        if lower.startswith("net "):
-            days_part = lower.replace("net ", "").strip()
-            if days_part.isdigit():
-                due = inv_date_obj + timedelta(days=int(days_part))
-                return f"Net {days_part}", due.strftime("%d %B %Y")
-
-        # Fallback if custom terms label was provided in JSON without dueDate
-        due_str = prompt(
-            "Enter Due Date",
-            (inv_date_obj + timedelta(days=7)).strftime("%d %B %Y"),
-        )
-        return preset_terms, due_str
-
-    if preset_due:
-        print(f"Due Date: {preset_due} (from JSON)")
-        return "As per Receipt", preset_due
-
-    # Neither provided in JSON -> run interactive selector
-    print("\nSelect Payment Terms:")
-    print("  1. Immediate (Due on Invoice Date)")
-    print("  2. Net 15 (15 days)")
-    print("  3. Net 30 (30 days)")
-    print("  4. Net X (Custom number of days, e.g. Net 7, Net 45)")
-    print("  5. Custom Due Date (Sets terms to 'As per Receipt')")
-
-    choice = prompt("Choose option (1-5)", "1")
-
-    if choice == "1":
-        return "Immediate", inv_date_obj.strftime("%d %B %Y")
-    elif choice == "2":
-        due = inv_date_obj + timedelta(days=15)
-        return "Net 15", due.strftime("%d %B %Y")
-    elif choice == "3":
-        due = inv_date_obj + timedelta(days=30)
-        return "Net 30", due.strftime("%d %B %Y")
-    elif choice == "4":
-        days_str = prompt("Enter number of days (e.g., 7, 45, 60)", "7")
-        days = int(days_str) if days_str.isdigit() else 7
-        due = inv_date_obj + timedelta(days=days)
-        return f"Net {days}", due.strftime("%d %B %Y")
-    else:
-        custom_due = prompt(
-            "Enter Custom Due Date",
-            (inv_date_obj + timedelta(days=7)).strftime("%d %B %Y"),
-        )
-        return "As per Receipt", custom_due
-
-
 def get_data(
     total_amount: Any, config_path: str = "data/invoice.json"
 ) -> dict[str, Any]:
     """Setup invoice information from optional JSON config, prompting for any missing fields."""
+
     today = date.today()
     preset: dict[str, Any] = {}
 
@@ -134,7 +62,7 @@ def get_data(
     print("\n--- Client & Invoice Details (Missing fields will be prompted) ---")
 
     inv_num = str(preset.get("invNum", "")).strip() or (
-        f"INV-{today.strftime('%Y')}-{secrets.token_hex(2).upper()}"
+        f"INV-{today.strftime('%Y')}-{secrets.token_hex(4).upper()}"
     )
     if "invNum" in preset and preset["invNum"]:
         print(f"Invoice Number: {inv_num} (from JSON)")

@@ -1,4 +1,4 @@
-from .constants import REPLACEMENTS
+from lib.constants import REPLACEMENTS
 
 
 def escape_latex(text: str) -> str:
