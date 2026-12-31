@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from lib.helper import num_to_inr_words
 from lib.loaders import get_data, load_items_from_csv, resolve_terms_and_due
+from lib.terms import calculated_terms_due, calculated_terms_due_formatted
 from lib.texformatter import escape_latex, format_inr
 
 
@@ -29,9 +30,14 @@ def test_format_inr():
 # 3. Number to Indian Rupee Words Tests
 def test_num_to_inr_words():
     assert num_to_inr_words(0) == "Zero Rupees Only"
+    assert num_to_inr_words(500) == "Five Hundred Rupees Only"
     assert num_to_inr_words(8000) == "Eight Thousand Rupees Only"
     assert num_to_inr_words(125000) == "One Lakh Twenty Five Thousand Rupees Only"
     assert num_to_inr_words(10000000.50) == "One Crore Rupees and Fifty Paise Only"
+    assert (
+        num_to_inr_words(1000000000.50)
+        == "One Hundred Crore Rupees and Fifty Paise Only"
+    )
 
 
 # 4. CSV Line Items Loader Tests
@@ -72,6 +78,40 @@ def test_resolve_terms_interactive():
         terms, due = resolve_terms_and_due({}, inv_date)
         assert terms == "Net 10"
         assert due == "10 January 2027"
+
+
+def test_calculated_terms_due_with_preset_due():
+    inv_date = date(2027, 1, 1)
+    terms, due = calculated_terms_due("Net 30", "15 February 2027", inv_date)
+
+    assert terms == "Net 30"
+    assert due == "15 February 2027"
+
+    with patch("builtins.input", side_effect=["01 March 2025"]):
+        terms, due = calculated_terms_due("As per Receipt", "", inv_date)
+        assert terms == "As per Receipt"
+        assert due == "01 March 2025"
+
+
+def test_calculated_terms_due_formatted():
+    inv_date = date(2026, 12, 31)
+
+    terms, due = calculated_terms_due_formatted("1", inv_date)
+    assert terms == "Immediate"
+    assert due == "31 December 2026"
+
+    terms, due = calculated_terms_due_formatted("2", inv_date)
+    assert terms == "Net 15"
+    assert due == "15 January 2027"
+
+    terms, due = calculated_terms_due_formatted("3", inv_date)
+    assert terms == "Net 30"
+    assert due == "30 January 2027"
+
+    with patch("builtins.input", side_effect=["4 February 2027"]):
+        terms, due = calculated_terms_due_formatted("X", inv_date)
+        assert terms == "As per Receipt"
+        assert due == "4 February 2027"
 
 
 # 6. Full JSON + Prompt Fallback Integration Test
