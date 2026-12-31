@@ -1,0 +1,11 @@
+{
+  "myName": "Your Full Legal Name",
+  "myAddress": "Street Address, City, State, IN - 000000",
+  "myPAN": "AAAAA0000A",
+  "myEmail": "your.email@example.com",
+  "myPhone": "+91 00000 00000",
+  "bankName": "Your Bank Name",
+  "bankAcc": "000000000000",
+  "bankIFSC": "BANK0000000",
+  "upiID": "yourname@upi"
+}

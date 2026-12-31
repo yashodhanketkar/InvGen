@@ -1,0 +1,122 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=0.65in]{geometry}
+\usepackage[sc]{mathpazo}
+\linespread{1.05}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage[table]{xcolor}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+
+\input{build/data.tex}
+
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.35}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+
+\begin{document}
+\pagestyle{empty}
+
+% 1. TOP HEADER (Left: Name/Title | Right: Invoice Label)
+\begin{tabularx}{\textwidth}{@{}X r@{}}
+  {\LARGE \textbf{\myName}} & {\large \textbf{INVOICE}} \\
+  {\small Freelance Software \& Web Development} & {\small (Original
+  for Recipient)} \\
+\end{tabularx}
+
+\vspace{1.2em}
+
+% 2. BILLED BY (Left) & BILLED TO (Right-Aligned)
+\begin{tabularx}{\textwidth}{@{}X R@{}}
+  \textbf{Billed By :} & \textbf{Billed To :} \\
+  \myName & \clientName \\
+  \myAddress & \clientAddress \\
+  \textbf{PAN No:} \myPAN & \textbf{GSTIN:} \clientGST \\
+  \myEmail \ | \ \myPhone & \textbf{Place of Supply:} \clientState \\
+\end{tabularx}
+
+\vspace{1.5em}
+
+% 3. INVOICE METADATA ROW
+\begin{tabularx}{\textwidth}{@{}X r@{}}
+  \textbf{Payment Terms :} \paymentTerms & \textbf{Invoice Number :} \invNum \\
+  \textbf{Due Date :} \dueDate & \textbf{Invoice Date :} \invDate \\
+\end{tabularx}
+
+\vspace{0.8em}
+
+% 4. FULL GRID TABLE WITH SHADED HEADER
+\begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}X|r|c|r|}
+  \hline
+  \rowcolor[gray]{0.85}
+  \textbf{Sl. No} & \textbf{Description} & \textbf{Unit Price (INR)}
+  & \textbf{Qty} & \textbf{Total Amount (INR)} \\
+  \hline
+  \lineItems
+  \hline
+  \multicolumn{4}{|l|}{\textbf{TOTAL:}} & \textbf{INR \totalAmount} \\
+  \hline
+  \multicolumn{5}{|l|}{%
+    \begin{minipage}[t]{0.96\textwidth}
+      \vspace{4pt}
+      \textbf{Amount in Words:} \\
+      \textbf{\amountWords}
+      \vspace{4pt}
+    \end{minipage}%
+  } \\
+  \hline
+  \multicolumn{5}{|r|}{%
+    \begin{minipage}[t]{0.96\textwidth}
+      \vspace{6pt}
+      \raggedleft
+      \textbf{For \myName:} \\[6pt]
+      \IfFileExists{assets/sign.jpg}{
+        \includegraphics[width=2.4cm]{assets/sign.jpg} \\
+      }{\vspace{2em}}
+      \textbf{Authorized Signatory}
+      \vspace{6pt}
+    \end{minipage}%
+  } \\
+  \hline
+\end{tabularx}
+
+\vspace{0.4em}
+{\footnotesize \textit{Declaration: GST is not applicable as
+    aggregate annual turnover is below the Rs. 20,00,000 threshold under
+Section 22 of the CGST Act, 2017 / Notification No. 10/2017 -- Integrated Tax.}}
+
+\vspace{1.2em}
+
+% 5. PAYMENT DETAILS & GUARANTEED TOP-ALIGNED QR CODE BOX
+\begin{tabularx}{\textwidth}{|X|p{3.2cm}|}
+  \hline
+  \rowcolor[gray]{0.92}
+  \multicolumn{2}{|l|}{\textbf{Bank \& UPI Payment Details}} \\
+  \hline
+  \begin{minipage}[t]{\linewidth}
+    \vspace{4pt}
+    \begin{tabular}{@{}l l@{}}
+      \textbf{Account Holder:} & \myName \\
+      \textbf{Bank Name:} & \bankName \\
+      \textbf{Account Number:} & \bankAcc \\
+      \textbf{IFSC Code:} & \bankIFSC \\
+      \textbf{UPI ID:} & \upiID \\
+    \end{tabular}
+    \vspace{4pt}
+  \end{minipage}
+  &
+  \begin{minipage}[t]{\linewidth}
+    \vspace{4pt}
+    \centering
+    \IfFileExists{assets/upi_qr.png}{
+      \includegraphics[width=2.3cm]{assets/upi_qr.png} \par
+      {\scriptsize \textbf{Scan to Pay via UPI}}
+    }{}
+    \vspace{4pt}
+  \end{minipage} \tabularnewline
+  \hline
+\end{tabularx}
+
+\end{document}
