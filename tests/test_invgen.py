@@ -2,6 +2,8 @@ import json
 from datetime import date
 from unittest.mock import patch
 
+import pytest
+
 from lib.helper import num_to_inr_words
 from lib.loaders import get_data, load_items_from_csv, resolve_terms_and_due
 from lib.terms import calculated_terms_due, calculated_terms_due_formatted
@@ -142,4 +144,84 @@ def test_get_data_json_with_prompt_fallback(tmp_path):
     assert data["clientAddress"] == "Test City"
     assert data["totalAmount"] == "8,000.00"
     assert data["amountWords"] == "Eight Thousand Rupees Only"
-    assert data["invNum"].startswith("INV-2027-")
+    assert data["invNum"].startswith(f"INV-{date.today().year}-")
+
+
+# 7. Error Handling & Edge Case Tests
+def test_get_data_invalid_date_fallback(tmp_path):
+    config_file = tmp_path / "invoice.json"
+    config_file.write_text(
+        json.dumps({"invDate": "invalid-date-format", "paymentTerms": "Immediate"}),
+        encoding="utf-8",
+    )
+
+    with patch("builtins.input", side_effect=["", "", "", ""]):
+        data = get_data(5000.0, config_path=str(config_file))
+
+    assert data["dueDate"] == date.today().strftime("%d %B %Y")
+    assert data["clientName"] == "Self"
+    assert data["clientAddress"] == "Panvel, Maharashtra"
+
+
+def test_get_data_corrupted_json(tmp_path):
+    bad_json = tmp_path / "broken.json"
+    bad_json.write_text("{ broken json ", encoding="utf-8")
+
+    with pytest.raises(json.JSONDecodeError):
+        get_data(5000.0, config_path=str(bad_json))
+
+
+def test_get_data_missing_config_all_defaults():
+    with patch("builtins.input", side_effect=["", "1", "", "", "", ""]):
+        data = get_data(1000.0, config_path="non_existent_file.json")
+
+    assert data["invDate"] == date.today().strftime("%d %B %Y")
+    assert data["paymentTerms"] == "Immediate"
+    assert data["clientName"] == "Self"
+    assert data["clientGST"] == "N/A"
+
+
+def test_get_data_custom_and_blank_inv_num(tmp_path, capsys):
+    config_custom = tmp_path / "custom.json"
+    config_custom.write_text(
+        json.dumps(
+            {
+                "invNum": "CUSTOM-999",
+                "invDate": "01 January 2027",
+                "paymentTerms": "Immediate",
+                "clientName": "Acme",
+                "clientAddress": "Mumbai",
+                "clientState": "Maharashtra",
+                "clientGST": "N/A",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    data_custom = get_data(1000.0, config_path=str(config_custom))
+    captured = capsys.readouterr()
+
+    assert data_custom["invNum"] == "CUSTOM-999"
+    assert "Invoice Number: CUSTOM-999 (from JSON)" in captured.out
+
+    config_blank = tmp_path / "blank.json"
+    config_blank.write_text(
+        json.dumps(
+            {
+                "invNum": "   ",
+                "invDate": "01 January 2027",
+                "paymentTerms": "Immediate",
+                "clientName": "Acme",
+                "clientAddress": "Mumbai",
+                "clientState": "Maharashtra",
+                "clientGST": "N/A",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    data_blank = get_data(1000.0, config_path=str(config_blank))
+    captured_blank = capsys.readouterr()
+
+    assert data_blank["invNum"].startswith(f"INV-{date.today().year}-")
+    assert "Invoice Number:" not in captured_blank.out
