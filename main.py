@@ -4,7 +4,8 @@ import os
 import shutil
 import subprocess
 
-from lib.loaders import get_data, load_items_from_csv, prompt
+from lib.helper import prompt
+from lib.loaders import get_data, load_items_from_csv
 from lib.texformatter import escape_latex
 
 

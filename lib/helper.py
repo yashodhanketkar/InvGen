@@ -1,4 +1,4 @@
-from .constants import ONES, TENS
+from lib.constants import ONES, TENS
 
 
 def num_to_inr_words(amount: float) -> str:
@@ -49,3 +49,12 @@ def three_digits(n: int) -> str:
         return f"{ONES[n // 100]} Hundred {rem}".strip()
 
     return two_digits(n)
+
+
+def prompt(label: str, default: str = "") -> str:
+    """Get invoice information from the user"""
+
+    suffix = f" [{default}]" if default else ""
+    val = input(f"{label}{suffix}: ").strip()
+
+    return val if val else default
