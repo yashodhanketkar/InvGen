@@ -61,10 +61,11 @@ def get_data(
 
     print("\n--- Client & Invoice Details (Missing fields will be prompted) ---")
 
-    inv_num = str(preset.get("invNum", "")).strip() or (
-        f"INV-{today.strftime('%Y')}-{secrets.token_hex(4).upper()}"
+    raw_inv_num = str(preset.get("invNum", "")).strip()
+    inv_num = (
+        raw_inv_num or f"INV-{today.strftime('%Y')}-{secrets.token_hex(4).upper()}"
     )
-    if "invNum" in preset and preset["invNum"]:
+    if raw_inv_num:
         print(f"Invoice Number: {inv_num} (from JSON)")
 
     inv_date_str = get_or_prompt(
